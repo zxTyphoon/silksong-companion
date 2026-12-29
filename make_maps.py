@@ -71,7 +71,7 @@ class GameMap:
         for file in files:
             self.sprites.update({k: o for k, o in file.objects.items() if o.type.name == "Sprite"})
         self.objects = next(f.objects for f in files if any(o.type.name == "SpriteRenderer" for o in f.objects.values()))
-        self.transforms, self.names, self.cache, self.rooms = {}, {}, {}, []
+        self.transforms, self.names, self.cache, self.atlases, self.rooms = {}, {}, {}, {}, []
         root = None
         for key, obj in self.objects.items():
             if obj.type.name in ("Transform", "RectTransform"):
@@ -127,19 +127,32 @@ class GameMap:
     def picture(self, key):
         if key not in self.cache:
             sprite = self.sprites[key].read()
+            self.use_atlas_once(sprite)
             image = sprite.image.convert("RGBA")
             size = (round(sprite.m_Rect.width), round(sprite.m_Rect.height))
             if image.size != size:  # stored without its empty border: put the border back
-                atlas = sprite.m_SpriteAtlas
-                data = sprite.m_RD
-                if atlas and atlas.path_id:
-                    data = next(v for k, v in atlas.read().m_RenderDataMap if k == sprite.m_RenderDataKey)
                 full = Image.new("RGBA", size)
-                offset = data.textureRectOffset
+                offset = sprite.m_RD.textureRectOffset
                 full.paste(image, (round(offset.x), size[1] - round(offset.y) - image.height))
                 image = full
             self.cache[key] = image, sprite.m_PixelsToUnits, (sprite.m_Pivot.x, sprite.m_Pivot.y)
         return self.cache[key]
+
+    def use_atlas_once(self, sprite):
+        """Copy the sprite's atlas entry into the sprite itself.
+
+        Otherwise UnityPy reads the whole atlas again for every sprite, which takes most of the time.
+        """
+        if not sprite.m_SpriteAtlas:
+            return
+        atlas = sprite.m_SpriteAtlas.deref()
+        key = atlas.assets_file.name, atlas.path_id
+        if key not in self.atlases:
+            self.atlases[key] = {repr(k): v for k, v in atlas.read().m_RenderDataMap}
+        entry = self.atlases[key][repr(sprite.m_RenderDataKey)]
+        for field in ("texture", "alphaTexture", "textureRect", "textureRectOffset", "settingsRaw"):
+            setattr(sprite.m_RD, field, getattr(entry, field))
+        sprite.m_SpriteAtlas, sprite.m_AtlasTags = None, []
 
 
 def load_font(size):
