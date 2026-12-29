@@ -77,7 +77,7 @@
   <p id="nomaps" class="dim" hidden>There are no maps yet. Run “Make Maps.bat” once to draw them from your own game files.</p>
   <nav id="areas" aria-label="Areas"></nav>
   <div id="list"></div>
-  <p class="dim">Updates by itself after the game saves, for example when you rest at a bench. Pools and catch chances come from the game files (version 1.1.33502). Areas with the most missing fish come first. Pools are picked so that you can catch several missing fish in one place, as long as each one’s chance there is close to its best. A chance is the fish’s share of everything that pool can give, junk included.</p>
+  <p class="dim">Updates by itself after the game saves, for example when you rest at a bench. Pools and catch chances come from the game files (version 1.1.33502). Areas with the most missing fish come first. Pools are picked so that you can catch several missing fish in one place, as long as each one’s chance there is close to its best. A chance is for your first cast in a pool, junk included. Lifeblood fish assume the Lifeblood Lure, all others assume another lure.</p>
 </main>
 <script>
 // internal name (after "Reelbug ") | in-game name | lure
@@ -153,8 +153,8 @@ const SPOTS = {
   "peak-mid": {"place": "Mount Fay", "text": "Water on the right side of the room. Nearest bench: to the left of the pool, marked on the map.", "map": 1, "fish": {"Mneminite": 22, "Okara-kara": 35}},
   "peak-low": {"place": "Mount Fay", "text": "Water at the bottom, left side of the room. From the bench in this area, go less than a screen left.", "map": 1, "fish": {"Mneminite": 9, "Okara-kara": 45}},
   "lava-cauldron-core": {"place": "The Cauldron", "text": "Lava at the bottom, along most of the room. Nearest bench: above and to the left of the pool, marked on the map.", "map": 1, "fish": {"Shardfin": 29, "Smelg": 29}},
-  "lava-fields-right": {"place": "Far Fields", "text": "Lava at the bottom, right side of the room. Nearest bench: to the right of the pool, marked on the map.", "map": 1, "fish": {"Shardfin": 24, "Skurklin": 24, "Chuttle": 5}},
-  "lava-fields-mid": {"place": "Far Fields", "text": "Lava at the bottom, along most of the room. Nearest bench: above the pool, marked on the map.", "map": 1, "fish": {"Shardfin": 24, "Skurklin": 24, "Chuttle": 5}},
+  "lava-fields-right": {"place": "Far Fields", "text": "Lava at the bottom, right side of the room. Nearest bench: to the right of the pool, marked on the map.", "map": 1, "fish": {"Shardfin": 38, "Skurklin": 19, "Chuttle": 4}},
+  "lava-fields-mid": {"place": "Far Fields", "text": "Lava at the bottom, along most of the room. Nearest bench: above the pool, marked on the map.", "map": 1, "fish": {"Shardfin": 38, "Skurklin": 19, "Chuttle": 4}},
   "lava-cauldron": {"place": "The Cauldron", "text": "Lava on the right side of the room. Nearest bench: above and to the left of the pool, marked on the map.", "map": 1, "fish": {"Shardfin": 13, "Smelg": 13}},
   "moss-crawl": {"place": "Wormways", "text": "Water at the bottom of the room. Nearest bench: above and to the left of the pool, marked on the map.", "map": 1, "fish": {"Chask": 30, "Mosspuggle": 22, "Pendralin": 11}},
   "lava-marrow-right": {"place": "The Marrow", "text": "Lava at the bottom, along most of the room. Nearest bench: above and to the left of the pool, marked on the map.", "map": 1, "fish": {"Chask": 22, "Chuttle": 8, "Marrowmunda": 11, "Borne": 22}},
@@ -195,27 +195,27 @@ const SPOTS = {
   "shellwood-under": {"place": "Shellwood", "text": "Water on the left side of the room. Nearest bench: below and to the left of the pool, marked on the map.", "map": 1, "fish": {"Scutter": 17, "Splinterswim": 34, "Pondpollo": 34}},
   "shellwood-high": {"place": "Shellwood", "text": "Water on the left side of the room. Nearest bench: to the left of the pool, marked on the map.", "map": 1, "fish": {"Scutter": 9, "Splinterswim": 29, "Mandara": 29}},
   "shellwood-low": {"place": "Shellwood", "text": "Water on the left side of the room. Nearest bench: below and to the left of the pool, marked on the map.", "map": 1, "fish": {"Scutter": 7, "Splinterswim": 7, "Pondpollo": 37, "Mandara": 19}},
-  "bay-kelp-entrance": {"place": "Drowned Depths", "text": "Water halfway up, left side of the room. Nearest bench: below and to the right of the pool, marked on the map.", "map": 1, "fish": {"Slig": 22, "Sorsha": 22, "Lydra": 22, "Laoma": 4, "Plasmified Gel": 11, "Plasmamor": 7}},
-  "bay-kelp-upper": {"place": "Drowned Depths", "text": "Water halfway up, left side of the room. Nearest bench: below and to the left of the pool, marked on the map.", "map": 1, "fish": {"Sorsha": 21, "Lydra": 21, "Laoma": 8, "Plasmified Gel": 10, "Plasmamor": 6, "Sea Gel": 21}},
-  "bay-kelp-west": {"place": "Drowned Depths", "text": "Water at the bottom, middle of the room. Nearest bench: to the right of the pool, marked on the map.", "map": 1, "fish": {"Sorsha": 20, "Lydra": 10, "Laoma": 20, "Plasmified Gel": 20, "Plasmamor": 10, "Sea Gel": 10}},
-  "bay-kelp-lower": {"place": "Drowned Depths", "text": "Water halfway up, right side of the room. From the bench in this area, go less than a screen right.", "map": 1, "fish": {"Sorsha": 19, "Lydra": 19, "Laoma": 8, "Plasmified Gel": 19, "Plasmamor": 15, "Sea Gel": 9}},
-  "bay-kelp-east": {"place": "Drowned Depths", "text": "Water halfway up, left side of the room. From the bench in this area, go less than a screen left and up.", "map": 1, "fish": {"Sorsha": 17, "Lydra": 17, "Laoma": 17, "Plasmified Gel": 17, "Plasmamor": 8, "Sea Gel": 14}},
-  "bay-kelp-deep": {"place": "Drowned Depths", "text": "The only water in the deepest cave. From the marked bench, drop to the bottom left exit, fall to the floor of the next shaft, take its bottom left exit and drop down again. The pool is at the far left.", "map": 1, "fish": {"Plasmamor": 14, "Lady’s Veil": 36, "Grand Sea Gel": 23}},
+  "bay-kelp-entrance": {"place": "Drowned Depths", "text": "Water halfway up, left side of the room. Nearest bench: below and to the right of the pool, marked on the map.", "map": 1, "fish": {"Slig": 52, "Sorsha": 17, "Lydra": 17, "Laoma": 3, "Plasmified Gel": 62, "Plasmamor": 38}},
+  "bay-kelp-upper": {"place": "Drowned Depths", "text": "Water halfway up, left side of the room. Nearest bench: below and to the left of the pool, marked on the map.", "map": 1, "fish": {"Sorsha": 17, "Lydra": 17, "Laoma": 7, "Plasmified Gel": 62, "Plasmamor": 38, "Sea Gel": 50}},
+  "bay-kelp-west": {"place": "Drowned Depths", "text": "Water at the bottom, middle of the room. Nearest bench: to the right of the pool, marked on the map.", "map": 1, "fish": {"Sorsha": 18, "Lydra": 9, "Laoma": 54, "Plasmified Gel": 67, "Plasmamor": 33, "Sea Gel": 9}},
+  "bay-kelp-lower": {"place": "Drowned Depths", "text": "Water halfway up, right side of the room. From the bench in this area, go less than a screen right.", "map": 1, "fish": {"Sorsha": 18, "Lydra": 55, "Laoma": 7, "Plasmified Gel": 56, "Plasmamor": 44, "Sea Gel": 9}},
+  "bay-kelp-east": {"place": "Drowned Depths", "text": "Water halfway up, left side of the room. From the bench in this area, go less than a screen left and up.", "map": 1, "fish": {"Sorsha": 16, "Lydra": 16, "Laoma": 47, "Plasmified Gel": 67, "Plasmamor": 33, "Sea Gel": 13}},
+  "bay-kelp-deep": {"place": "Drowned Depths", "text": "The only water in the deepest cave. From the marked bench, drop to the bottom left exit, fall to the floor of the next shaft, take its bottom left exit and drop down again. The pool is at the far left. With the Lifeblood Lure, a boss bites here first.", "map": 1, "fish": {"Plasmamor": 100, "Lady’s Veil": 62, "Grand Sea Gel": 17}},
   "bay-reef-left": {"place": "Sharpshoal Reef", "text": "Right next to the bench and dock.", "fish": {"Shell Hermit": 53, "Cone Hermit": 21, "Pod Hermit": 16}},
   "bay-reef-mid": {"place": "Sharpshoal Reef", "text": "From the bench in this area, go about 1 screen right.", "fish": {"Shell Hermit": 30, "Cone Hermit": 30, "Pod Hermit": 19}},
   "bay-reef-right": {"place": "Sharpshoal Reef", "text": "From the bench in this area, go about 16 screens right.", "fish": {"Shell Hermit": 19, "Cone Hermit": 48, "Pod Hermit": 24}},
-  "bay-mansion": {"place": "Saltbreak Manor", "text": "Right next to the bench and dock.", "fish": {"Squibble": 28, "Cuegong": 28, "Plasmified Squibble": 4, "Flinnlin": 28}},
-  "bay-treasure-island": {"place": "Hatchery Rock", "text": "Right next to the bench and dock.", "fish": {"Red Grendis": 29, "Plasmified Squibble": 29, "Flinnlin": 6}},
-  "bay-mansion-basement": {"place": "Saltbreak Manor", "text": "In the manor’s basement. This part may be locked until later.", "fish": {"Plasmified Squibble": 50}},
-  "bay-blue-island-left": {"place": "Storm Cursed Gamorga", "text": "Right next to the bench and dock.", "fish": {"Plasmified Squibble": 33, "Watertokk": 20, "Plasmella": 13}},
+  "bay-mansion": {"place": "Saltbreak Manor", "text": "Right next to the bench and dock.", "fish": {"Squibble": 45, "Cuegong": 23, "Plasmified Squibble": 100, "Flinnlin": 23}},
+  "bay-treasure-island": {"place": "Hatchery Rock", "text": "Right next to the bench and dock. Nothing bites here until the storm is over.", "fish": {"Red Grendis": 68, "Plasmified Squibble": 100, "Flinnlin": 5}},
+  "bay-mansion-basement": {"place": "Saltbreak Manor", "text": "In the manor’s basement. This part may be locked until later.", "fish": {"Plasmified Squibble": 100}},
+  "bay-blue-island-left": {"place": "Storm Cursed Gamorga", "text": "Right next to the bench and dock.", "fish": {"Plasmified Squibble": 50, "Watertokk": 30, "Plasmella": 20}},
   "white-lake": {"place": "Putrified Ducts", "text": "Water at the bottom, right side of the room. Nearest bench: to the left of the pool, marked on the map.", "map": 1, "fish": {"Fleur": 45, "Whitewing": 23, "Floonid": 23}},
   "white-lake-descent": {"place": "Putrified Ducts", "text": "In the tall shaft between the Putrified Ducts and Pharloom Bay. From Fleatopia, follow Pale Lake to the far right exit; this is the first pool below it. Nearest bench: to the left of the pool, marked on the map.", "map": 1, "fish": {"Fleur": 20, "Whitewing": 40, "Floonid": 32}},
   "shakra-master-cave-outer": {"place": "Bilewater", "text": "Water in the middle of the room. Nearest bench: below and to the left of the pool, marked on the map.", "map": 1, "fish": {"Whitewing": 35, "Floonid": 35}},
   "sprintmaster-cave": {"place": "Far Fields", "text": "Swift’s race cave, which isn’t drawn on the map. The entrance is marked. From the bench in this area, go about 1 screen right.", "map": 1, "fish": {"Whitewing": 28, "Salornia": 56}},
   "shakra-master-cave": {"place": "Bilewater", "text": "Water on the right side of the room. Nearest bench: below and to the left of the pool, marked on the map.", "map": 1, "fish": {"Whitewing": 11, "Floonid": 28}},
   "swamp-bilewater-pens": {"place": "Bilewater", "text": "Water halfway up, right side of the room. Nearest bench: above the pool, marked on the map.", "map": 1, "fish": {"Scradlug": 62}},
-  "bay-blue-island": {"place": "Storm Cursed Gamorga", "text": "From the bench in this area, go about 6 screens right.", "fish": {"Plasmified Squibble": 18, "Watertokk": 36, "Plasmella": 11}},
-  "bay-blue-island-right": {"place": "Storm Cursed Gamorga", "text": "From the bench in this area, go about 2 screens right.", "fish": {"Plasmified Squibble": 28, "Watertokk": 14, "Plasmella": 24}},
+  "bay-blue-island": {"place": "Storm Cursed Gamorga", "text": "From the bench in this area, go about 6 screens right.", "fish": {"Plasmified Squibble": 28, "Watertokk": 56, "Plasmella": 17}},
+  "bay-blue-island-right": {"place": "Storm Cursed Gamorga", "text": "From the bench in this area, go about 2 screens right.", "fish": {"Plasmified Squibble": 42, "Watertokk": 21, "Plasmella": 37}},
   "memorium-verdania": {"place": "Memorium, Verdania section", "text": "Water at the top, right side of the room. Nearest bench: below and to the right of the pool, marked on the map.", "map": 1, "fish": {"Pendralin": 24, "Greenleaf": 48}},
   "swamp-bilewater-weavehome-salt": {"place": "Weavenest Murglin", "text": "Water halfway up, right side of the room. Nearest bench: above and to the left of the pool, marked on the map.", "map": 1, "fish": {"Slig": 23, "Squibble": 23, "Servitor Lis": 36}}
 };
@@ -276,8 +276,10 @@ function render() {
   const needsLavaLure = (f, id) => id.startsWith("lava") && f.lure === "Standard" && !lures.Lava;
   const poolsFor = f => POOLS[f.name].filter(id => !needsLavaLure(f, id));
   const close = (f, id) => !needsLavaLure(f, id) && SPOTS[id].fish[f.name] >= CLOSE * SPOTS[poolsFor(f)[0]].fish[f.name];
-  // Chance that one catch in this pool is a species you still need.
-  const fresh = id => FISH.reduce((sum, f) => sum + (status(f) === "missing" && lures[f.lure] && !needsLavaLure(f, id) ? SPOTS[id].fish[f.name] ?? 0 : 0), 0);
+  // Chance that one catch in this pool is a species you still need, with the better lure for it:
+  // the Lifeblood Lure catches only Lifeblood fish, and the other lures never catch those.
+  const fresh = id => Math.max(...[true, false].map(lifeblood => FISH.reduce((sum, f) => sum + ((f.lure === "Lifeblood") === lifeblood
+    && status(f) === "missing" && lures[f.lure] && !needsLavaLure(f, id) ? SPOTS[id].fish[f.name] ?? 0 : 0), 0)));
 
   // Pick as few pools as possible: keep taking the one with the best total chance for the fish not placed yet.
   const cards = new Map();
