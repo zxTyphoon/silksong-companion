@@ -38,10 +38,6 @@ If the game isn't found, run this once from the folder:
 
 I have only used it on Windows. On other systems, set `SILKSONG_SAVES` to the folder that contains your numbered Steam ID folder, then run `python server.py`.
 
-### Coming from the fish tracker?
-
-This is the same project with more tabs. Fish have their own tab now. Download it again and start it as above; the old `maps` folder is no longer needed.
-
 ## Privacy
 
 Your save stays on your PC. The app only reads it and never writes to the save or game folders. The local server accepts connections from your own computer only.

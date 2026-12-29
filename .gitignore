@@ -1,6 +1,5 @@
 # Drawn from your own game files. The artwork belongs to Team Cherry, so do not commit it.
 /art/
-/maps/
 
 # Never commit save files
 *.dat
