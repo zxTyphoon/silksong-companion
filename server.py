@@ -1,4 +1,4 @@
-"""Silksong fish tracker: serves index.html, the maps and the newest save slot to this PC only.
+"""Silksong companion: serves the page, your pictures and your saves to this PC only.
 
 Read-only: it never writes to the save folder. Python standard library only.
 """
@@ -11,35 +11,45 @@ import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-PORT = 8765
+PORT = int(os.environ.get("COMPANION_PORT") or 8765)
 URL = f"http://127.0.0.1:{PORT}/"
 HERE = Path(__file__).resolve().parent
 SAVES = Path(
     os.environ.get("SILKSONG_SAVES")
     or Path.home() / "AppData/LocalLow/Team Cherry/Hollow Knight Silksong"
 )
+PAGES = {
+    "/": ("index.html", "text/html; charset=utf-8"),
+    "/style.css": ("style.css", "text/css; charset=utf-8"),
+    "/app.js": ("app.js", "text/javascript; charset=utf-8"),
+    "/save.js": ("save.js", "text/javascript; charset=utf-8"),
+    "/map.js": ("map.js", "text/javascript; charset=utf-8"),
+    "/dom.js": ("dom.js", "text/javascript; charset=utf-8"),
+    "/data.json": ("data.json", "application/json"),
+}
 
 
-def newest_save():
-    """Most recently written user1-4.dat in a Steam ID folder (skips backup copies)."""
+def saves():
+    """Every user1-4.dat in a Steam ID folder, newest first (skips backup copies)."""
     if not SAVES.is_dir():
-        return None
+        return {}
     found = [
-        f
+        file
         for folder in SAVES.iterdir()
         if folder.is_dir() and folder.name.isdigit()
-        for f in folder.iterdir()
-        if re.fullmatch(r"user[1-4]\.dat", f.name)
+        for file in folder.iterdir()
+        if re.fullmatch(r"user[1-4]\.dat", file.name)
     ]
-    return max(found, key=lambda f: f.stat().st_mtime) if found else None
+    found.sort(key=lambda file: file.stat().st_mtime, reverse=True)
+    return {f"{file.parent.name}/{file.stem[-1]}": file for file in found}
 
 
 class Handler(BaseHTTPRequestHandler):
-    def reply(self, code, kind, body):
+    def reply(self, code, kind, body, cache="no-store"):
         self.send_response(code)
         self.send_header("Content-Type", kind)
         self.send_header("Content-Length", str(len(body)))
-        self.send_header("Cache-Control", "no-store")
+        self.send_header("Cache-Control", cache)
         self.end_headers()
         self.wfile.write(body)
 
@@ -47,27 +57,31 @@ class Handler(BaseHTTPRequestHandler):
         # Refuse other host names, so a website cannot reach the save through DNS tricks.
         if self.headers.get("Host") not in (f"127.0.0.1:{PORT}", f"localhost:{PORT}"):
             return self.reply(403, "text/plain", b"Forbidden")
+        path = self.path.split("?")[0]
         try:
-            if self.path == "/":
-                page = (HERE / "index.html").read_bytes()
-                return self.reply(200, "text/html; charset=utf-8", page)
-            if re.fullmatch(r"/maps/[a-z0-9-]+\.webp", self.path):
-                return self.reply(200, "image/webp", (HERE / self.path[1:]).read_bytes())
-            if self.path in ("/status", "/save"):
-                save = newest_save()
-                if save is None:
+            if path in PAGES:
+                name, kind = PAGES[path]
+                return self.reply(200, kind, (HERE / "web" / name).read_bytes())
+            if re.fullmatch(r"/art/[a-z]+/[a-z0-9_-]+\.webp", path):
+                return self.reply(200, "image/webp", (HERE / path[1:]).read_bytes(), "max-age=3600")
+            if path == "/saves":
+                found = saves()
+                if not found:
                     return self.reply(404, "text/plain", f"No save found in {SAVES}".encode())
-                if self.path == "/save":
-                    return self.reply(200, "application/octet-stream", save.read_bytes())
                 info = {
-                    "slot": save.stem[-1],
-                    "modified": save.stat().st_mtime * 1000,
-                    "maps": any((HERE / "maps").glob("*.webp")),
+                    "saves": [{"id": name, "slot": name[-1], "modified": file.stat().st_mtime * 1000} for name, file in found.items()],
+                    "art": (HERE / "art/maps/main.webp").is_file(),
                 }
                 return self.reply(200, "application/json", json.dumps(info).encode())
+            if path.startswith("/save/"):
+                file = saves().get(path.removeprefix("/save/"))
+                if file:
+                    return self.reply(200, "application/octet-stream", file.read_bytes())
             self.reply(404, "text/plain", b"Not found")
         except FileNotFoundError:
             self.reply(404, "text/plain", b"Not found")
+        except ConnectionError:
+            pass  # the browser closed the page while loading
         except OSError as error:
             self.reply(503, "text/plain", str(error).encode())
 
@@ -84,10 +98,10 @@ if __name__ == "__main__":
     try:
         server = Server(("127.0.0.1", PORT), Handler)
     except OSError:
-        print("Port in use, so the tracker is probably already running. Opening it.")
+        print("Port in use, so the companion is probably already running. Opening it.")
         webbrowser.open(URL)
         sys.exit()
-    print(f"Fish tracker running at {URL}\nClose this window to stop it.")
+    print(f"Silksong companion running at {URL}\nClose this window to stop it.")
     if "--no-browser" not in sys.argv:
         threading.Timer(0.5, webbrowser.open, [URL]).start()
     try:

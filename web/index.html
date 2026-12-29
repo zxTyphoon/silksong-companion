@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Silksong companion</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path d='M6 27 24 7l3-3-2 4L7 28z' fill='%23efe9dd'/><path d='M24 6C14 2 8 8 14 13s2 12-9 9' fill='none' stroke='%23ee6a78' stroke-width='2'/></svg>">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header>
+  <h1>Silksong companion</h1>
+  <nav id="tabs" aria-label="Tabs"></nav>
+  <div id="sync">
+    <select id="slot" aria-label="Save slot" hidden></select>
+    <p id="saved" role="status">Reading your save…</p>
+  </div>
+</header>
+<main id="list" tabindex="-1"></main>
+<aside id="map" aria-label="Map"></aside>
+<div id="error" role="alert" hidden></div>
+<script type="module" src="/app.js"></script>
+</body>
+</html>
