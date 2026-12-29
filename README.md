@@ -51,12 +51,10 @@ Your save stays on your PC. The app only reads it and never writes to the save o
 | `make_maps.py` | Draws the maps from the installed game, using [UnityPy](https://github.com/K0lb3/UnityPy). |
 | `positions.json` | Coordinates of the pools, benches and area names on the map. |
 
-The maps are not in this repository because the artwork belongs to Team Cherry. Please don't commit your `maps` folder in a fork.
+The map files are not in this repository, because the artwork belongs to Team Cherry. The app draws them from your own game instead. Please don't commit your `maps` folder in a fork.
 
 ## License and credits
 
 The code is under the [MIT License](LICENSE). It does not cover anything from the game.
 
 This is an unofficial fan project. It is not affiliated with or endorsed by Team Cherry. Hollow Knight: Silksong, its names and its artwork belong to Team Cherry.
-
-Thanks to [game-checklists.com](https://game-checklists.com/silksong/all-fish.html), whose fish list was the starting point.
