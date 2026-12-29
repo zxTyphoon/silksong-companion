@@ -77,7 +77,7 @@
   <p id="nomaps" class="dim" hidden>There are no maps yet. Run “Make Maps.bat” once to draw them from your own game files.</p>
   <nav id="areas" aria-label="Areas"></nav>
   <div id="list"></div>
-  <p class="dim">Updates by itself after the game saves, for example when you rest at a bench. Pools and catch chances come from the game files (version 1.1.33502). Areas with the most missing fish come first. A chance is the fish’s share of everything that pool can give, junk included.</p>
+  <p class="dim">Updates by itself after the game saves, for example when you rest at a bench. Pools and catch chances come from the game files (version 1.1.33502). Areas with the most missing fish come first. Pools are picked so that you can catch several missing fish in one place, as long as each one’s chance there is close to its best. A chance is the fish’s share of everything that pool can give, junk included.</p>
 </main>
 <script>
 // internal name (after "Reelbug ") | in-game name | lure
@@ -219,69 +219,10 @@ const SPOTS = {
   "memorium-verdania": {"place": "Memorium, Verdania section", "text": "Water at the top, right side of the room. Nearest bench: below and to the right of the pool, marked on the map.", "map": 1, "fish": {"Pendralin": 24, "Greenleaf": 48}},
   "swamp-bilewater-weavehome-salt": {"place": "Weavenest Murglin", "text": "Water halfway up, right side of the room. Nearest bench: above and to the left of the pool, marked on the map.", "map": 1, "fish": {"Slig": 23, "Squibble": 23, "Servitor Lis": 36}}
 };
-// Up to three pools per fish, best first.
-const BEST = {
-  "Mnemonodite": ["peak-core"],
-  "Mneminite": ["peak-high", "peak-mid", "peak-core"],
-  "Okara-kara": ["peak-low", "peak-mid", "peak-core"],
-  "Shardfin": ["lava-cauldron-core", "lava-fields-right", "lava-fields-mid"],
-  "Smelg": ["lava-cauldron-core", "lava-cauldron"],
-  "Chask": ["moss-crawl", "lava-marrow-right", "lava-marrow-left"],
-  "Mosspuggle": ["moss-crawl", "moss", "moss-weave"],
-  "Pendralin": ["moss-weave-low", "moss", "moss-weave"],
-  "Skurklin": ["lava-fields-right", "lava-fields-mid", "lava-fields-left"],
-  "Lavaslig": ["lava-dock-low", "lava-dock-mid", "lava-dock-high"],
-  "Chuttle": ["lava-marrow-weave", "lava-dock-mid", "lava-dock-low"],
-  "Raggle": ["greymoor-low", "greymoor-high", "greymoor-craw"],
-  "Squarb": ["greymoor-craw"],
-  "Slig": ["bay-left", "bay-town", "bay-tavern"],
-  "Squibble": ["bay-fort-inside", "bay-left", "bay-fort"],
-  "Spindlefin": ["bay-twins", "bay-pillars", "bay-tavern"],
-  "Mucklip": ["swamp-sinners-low", "swamp-sinners-mid", "swamp-sinners-high"],
-  "Morg": ["swamp-sinners-mid", "swamp-sinners-high", "swamp-bilewater-pens-outer"],
-  "Scutter": ["greymoor-wisp", "slab", "memorium-shellwood"],
-  "Sea Criggle": ["bay-clam", "bay-town"],
-  "Gildspindle": ["citadel-towers-high", "citadel-towers-low"],
-  "Engel": ["citadel-towers-high"],
-  "Marrowmunda": ["lava-marrow-left"],
-  "Borne": ["lava-marrow-right", "lava-marrow-left", "lava-marrow-weave"],
-  "Gem Chuttle": ["lava-dock-low", "lava-dock-mid"],
-  "Spit Squittle": ["swamp-aqueduct-high", "swamp-aqueduct-low"],
-  "Gorrag": ["swamp-aqueduct-high", "swamp-aqueduct-low"],
-  "Golsac": ["swamp-bilewater-high", "swamp-aqueduct-low"],
-  "Squittle": ["swamp-bilewater-low", "swamp-bilewater-high", "swamp-bilewater-weavehome"],
-  "Splinterswim": ["shellwood-under", "shellwood-high", "memorium-shellwood"],
-  "Pondpollo": ["shellwood-low", "memorium-shellwood", "shellwood-under"],
-  "Mandara": ["shellwood-high", "shellwood-low"],
-  "Greyleaf": ["greymoor-high", "greymoor-low", "greymoor-craw"],
-  "Sorsha": ["bay-kelp-entrance", "bay-kelp-upper", "bay-kelp-west"],
-  "Lydra": ["bay-kelp-entrance", "bay-kelp-upper", "bay-kelp-lower"],
-  "Laoma": ["bay-kelp-west", "bay-kelp-east", "bay-kelp-upper"],
-  "Plasmified Gel": ["bay-kelp-west", "bay-kelp-lower", "bay-kelp-east"],
-  "Plasmamor": ["bay-kelp-lower", "bay-kelp-deep", "bay-kelp-west"],
-  "Shell Hermit": ["bay-reef-left", "bay-reef-mid"],
-  "Cone Hermit": ["bay-reef-right", "bay-reef-mid", "bay-reef-left"],
-  "Pod Hermit": ["bay-reef-right", "bay-reef-mid", "bay-reef-left"],
-  "Cuegong": ["bay-mansion", "bay-pillars"],
-  "Red Grendis": ["bay-treasure-island", "bay-pillars", "bay-clam"],
-  "Plasmified Squibble": ["bay-mansion-basement", "bay-blue-island-left", "bay-treasure-island"],
-  "Flinnlin": ["bay-mansion", "bay-fort"],
-  "Fleur": ["white-lake", "white-lake-descent"],
-  "Whitewing": ["white-lake-descent", "shakra-master-cave-outer", "sprintmaster-cave"],
-  "Floonid": ["shakra-master-cave-outer", "white-lake-descent", "shakra-master-cave"],
-  "Ooglig": ["greymoor-wisp"],
-  "Scradlug": ["swamp-bilewater-pens", "swamp-bilewater-pens-outer"],
-  "Watertokk": ["bay-blue-island", "bay-blue-island-left"],
-  "Plasmella": ["bay-blue-island-right", "bay-blue-island-left", "bay-blue-island"],
-  "Greenleaf": ["memorium-verdania"],
-  "Sea Gel": ["bay-kelp-upper", "bay-kelp-east", "bay-kelp-west"],
-  "Lady’s Veil": ["bay-kelp-deep"],
-  "Grand Sea Gel": ["bay-kelp-deep"],
-  "Servitor Lis": ["moss-weave-low", "swamp-bilewater-weavehome-salt", "swamp-bilewater-weavehome"],
-  "Salornia": ["sprintmaster-cave"],
-  "Salt Urchin": ["bay-clam", "bay-tavern"],
-  "Crust Urchin": ["slab"]
-};
+// All pools for each fish, best chance first.
+const POOLS = Object.fromEntries(FISH.map(f => [f.name, Object.keys(SPOTS).filter(id => SPOTS[id].fish[f.name])
+  .sort((a, b) => SPOTS[b].fish[f.name] - SPOTS[a].fish[f.name])]));
+const CLOSE = 0.75; // a pool is good enough for a fish if it has at least this share of the fish's best chance
 // Smaller places are listed under the area they belong to.
 const AREA = { "Craw Lake": "Greymoor", "Brightvein": "Mount Fay", "The Cauldron": "Underworks", "Memorium, Verdania section": "Memorium", "Weavenest Murglin": "Bilewater" };
 for (const place of ["Pharloom Bay", "Twin Isles", "Clambite Cove", "Saltbreak Manor", "Sharpshoal Reef", "Hatchery Rock", "The Pillars", "The Salty Shell", "Storm Cursed Gamorga", "Scourer’s Fort"]) AREA[place] = "Pharloom Bay and islands";
@@ -329,18 +270,39 @@ function render() {
     : (carried.size ? `You’re carrying ${carried.size} new species to hand in. ` : "")
       + (left > 0 ? `${left} more to catch for the ${goal[1]}.` : `That’s enough for the ${goal[1]}: visit Saltservant Scratch.`);
 
-  const query = $("search").value.trim().toLowerCase(), cards = new Map();
+  const query = $("search").value.trim().toLowerCase();
   const status = f => handed.has(f.id) ? "handed" : carried.has(f.id) ? "carried" : "missing";
   const wanted = f => !($("missing").checked && status(f) !== "missing") && !($("catchable").checked && status(f) === "missing" && !lures[f.lure]);
-  for (const f of FISH) {
-    const spot = BEST[f.name][0];
-    if (!wanted(f) || query && !`${f.name} ${BEST[f.name].map(id => SPOTS[id].place + " " + areaOf(id)).join(" ")}`.toLowerCase().includes(query)) continue;
-    if (!cards.has(spot)) cards.set(spot, []);
-    cards.get(spot).push(f);
+  const needsLavaLure = (f, id) => id.startsWith("lava") && f.lure === "Standard" && !lures.Lava;
+  const poolsFor = f => POOLS[f.name].filter(id => !needsLavaLure(f, id));
+  const close = (f, id) => !needsLavaLure(f, id) && SPOTS[id].fish[f.name] >= CLOSE * SPOTS[poolsFor(f)[0]].fish[f.name];
+  // Chance that one catch in this pool is a species you still need.
+  const fresh = id => FISH.reduce((sum, f) => sum + (status(f) === "missing" && lures[f.lure] && !needsLavaLure(f, id) ? SPOTS[id].fish[f.name] ?? 0 : 0), 0);
+
+  // Pick as few pools as possible: keep taking the one with the best total chance for the fish not placed yet.
+  const cards = new Map();
+  const place = fish => {
+    while (fish.length) {
+      const total = id => fish.reduce((sum, f) => sum + (close(f, id) ? SPOTS[id].fish[f.name] : 0), 0);
+      const id = Object.keys(SPOTS).map(id => [id, total(id), fresh(id)]).sort((a, b) => b[1] - a[1] || b[2] - a[2])[0][0];
+      cards.set(id, fish.filter(f => close(f, id)));
+      fish = fish.filter(f => !close(f, id));
+    }
+  };
+  place(FISH.filter(f => wanted(f) && status(f) === "missing"));
+  place(FISH.filter(f => {
+    if (!wanted(f) || status(f) === "missing") return false;
+    const card = poolsFor(f).find(id => cards.has(id) && close(f, id));
+    if (card) cards.get(card).push(f);
+    return !card;
+  }));
+  const others = (f, id) => poolsFor(f).filter(o => o !== id && SPOTS[o].fish[f.name] >= 0.4 * SPOTS[poolsFor(f)[0]].fish[f.name])
+    .filter((o, i, all) => all.findIndex(p => SPOTS[p].place === SPOTS[o].place) === i).slice(0, 2);
+  for (const [id, list] of cards) {
+    const places = [id, ...list.flatMap(f => others(f, id))].map(o => SPOTS[o].place + " " + areaOf(o));
+    if (!`${list.map(f => f.name).join(" ")} ${places.join(" ")}`.toLowerCase().includes(query)) cards.delete(id);
   }
   const missing = list => list.filter(f => status(f) === "missing").length;
-  // Chance that one catch in this pool is a species you still need.
-  const fresh = id => FISH.reduce((sum, f) => sum + (status(f) === "missing" && lures[f.lure] ? SPOTS[id].fish[f.name] ?? 0 : 0), 0);
   const areas = new Map();
   for (const id of cards.keys()) areas.set(areaOf(id), [...(areas.get(areaOf(id)) ?? []), id]);
   const toCatch = ids => ids.reduce((sum, id) => sum + missing(cards.get(id)), 0);
@@ -362,12 +324,12 @@ function render() {
       tags.append(el("span", "chance", `${spot.fish[f.name]}%`));
       row.append(el("span", "name", f.name), tags);
       li.append(row);
-      const others = BEST[f.name].slice(1).map(o => `${SPOTS[o].place === spot.place ? "another pool here" : SPOTS[o].place} ${SPOTS[o].fish[f.name]}%${o.startsWith("lava") && f.lure === "Standard" ? " (Lava Lure)" : ""}`);
-      if (others.length) li.append(el("div", "dim", "Or: " + others.join(", ")));
+      const more = others(f, id).map(o => `${SPOTS[o].place === spot.place ? "another pool here" : SPOTS[o].place} ${SPOTS[o].fish[f.name]}%`);
+      if (more.length) li.append(el("div", "dim", "Or: " + more.join(", ")));
       ul.append(li);
     }
     section.append(ul);
-    const extra = FISH.filter(f => wanted(f) && status(f) === "missing" && !list.includes(f) && spot.fish[f.name]);
+    const extra = FISH.filter(f => wanted(f) && status(f) === "missing" && !list.includes(f) && spot.fish[f.name] && !needsLavaLure(f, id));
     if (extra.length) section.append(el("p", "dim extra", "Also possible here: " + extra.sort((a, b) => spot.fish[b.name] - spot.fish[a.name]).map(f => `${f.name} ${spot.fish[f.name]}%`).join(", ")));
     return section;
   };
