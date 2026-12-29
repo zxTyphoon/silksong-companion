@@ -56,6 +56,9 @@
   .map + ul { margin-top: 10px; }
   .tag > span + span { margin-left: 10px; }
   .chance { color: var(--text); font-size: 16px; font-variant-numeric: tabular-nums; }
+  summary { width: fit-content; cursor: pointer; }
+  summary:hover { color: var(--text); }
+  details .map img { margin-bottom: 6px; }
   .extra { margin: 4px 0 10px; }
   li.handed .name { color: var(--dim); font-weight: 400; }
 </style>
@@ -309,16 +312,21 @@ function render() {
   for (const id of cards.keys()) areas.set(areaOf(id), [...(areas.get(areaOf(id)) ?? []), id]);
   const toCatch = ids => ids.reduce((sum, id) => sum + missing(cards.get(id)), 0);
   const sorted = [...areas].sort((a, b) => toCatch(b[1]) - toCatch(a[1]) || a[0].localeCompare(b[0]));
+  // How to get to a pool: the description and, if there is one, the map.
+  const location = id => {
+    const parts = [el("p", "where", SPOTS[id].text)];
+    if (SPOTS[id].map && hasMaps) {
+      const link = Object.assign(el("a", "map"), { href: `/maps/${id}.webp`, target: "_blank" });
+      link.append(Object.assign(el("img"), { src: link.href, alt: `Map of ${SPOTS[id].place} with the pool and nearest bench marked`, loading: "lazy", width: 800, height: 460 }));
+      parts.push(link);
+    }
+    return parts;
+  };
   const drawPool = (id, index, ids) => {
     const list = cards.get(id);
     const spot = SPOTS[id], section = el("section"), head = el("div", "place"), ul = el("ul");
     head.append(el("h3", "", spot.place !== areaOf(id) ? spot.place : ids.length > 1 ? `Pool ${index + 1}` : "Pool"), el("span", "dim", fresh(id) ? `${Math.min(fresh(id), 100)}% new fish` : missing(list) ? "Needs another lure" : "Done"));
-    section.append(head, el("p", "where", spot.text));
-    if (spot.map && hasMaps) {
-      const link = Object.assign(el("a", "map"), { href: `/maps/${id}.webp`, target: "_blank" });
-      link.append(Object.assign(el("img"), { src: link.href, alt: `Map of ${spot.place} with the pool and nearest bench marked`, loading: "lazy", width: 800, height: 460 }));
-      section.append(link);
-    }
+    section.append(head, ...location(id));
     for (const f of list.sort((a, b) => spot.fish[b.name] - spot.fish[a.name])) {
       const now = status(f), li = el("li", now), row = el("div", "row"), tags = el("span", "tag");
       if (now !== "missing") tags.append(el("span", now, now === "handed" ? "Handed in" : "Carrying"));
@@ -326,8 +334,11 @@ function render() {
       tags.append(el("span", "chance", `${spot.fish[f.name]}%`));
       row.append(el("span", "name", f.name), tags);
       li.append(row);
-      const more = others(f, id).map(o => `${SPOTS[o].place === spot.place ? "another pool here" : SPOTS[o].place} ${SPOTS[o].fish[f.name]}%`);
-      if (more.length) li.append(el("div", "dim", "Or: " + more.join(", ")));
+      for (const o of others(f, id)) {
+        const other = el("details", "dim");
+        other.append(el("summary", "", `Or: ${SPOTS[o].place === spot.place ? "another pool here" : SPOTS[o].place} ${SPOTS[o].fish[f.name]}%`), ...location(o));
+        li.append(other);
+      }
       ul.append(li);
     }
     section.append(ul);

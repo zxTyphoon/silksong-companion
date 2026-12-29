@@ -11,7 +11,7 @@ A small local app that shows which of the 60 fish (Reelbugs) you still need in t
 - Shows what you have handed in, what you are carrying, and how many fish are left until the next reward.
 - Updates a few seconds after the game saves, for example when you rest at a bench.
 - Suggests pools where you can catch several missing fish at once, grouped by area.
-- Marks the pool and a nearby bench on a map.
+- Marks the pool and a nearby bench on a map. Click another pool for the same fish to see that one too.
 - Hides fish that need a lure you don't have yet.
 
 ## Getting started
