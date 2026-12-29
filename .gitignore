@@ -1,0 +1,8 @@
+# Drawn from your own game files. The artwork belongs to Team Cherry, so do not commit it.
+/maps/
+
+# Never commit save files
+*.dat
+
+.venv/
+__pycache__/

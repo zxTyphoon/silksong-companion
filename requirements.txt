@@ -1,0 +1,4 @@
+# Only needed for make_maps.py. The tracker itself uses the Python standard library.
+UnityPy==1.25.4
+Pillow==12.3.0
+attrs>=26.1

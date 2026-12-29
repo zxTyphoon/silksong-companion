@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Silksong fish tracker</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #0d1a20; --panel: #14262e; --line: #274049; --text: #e6eff0; --dim: #9db3b9;
+    --caught: #7fd6b0; --carry: #f0c66b; --lava: #ff9470; --life: #7cc4ff;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.5 "Segoe UI", system-ui, sans-serif; }
+  main { max-width: 1080px; margin: 0 auto; padding: 28px 20px 60px; }
+  header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 20px; }
+  h1 { font: 600 28px/1.2 Georgia, serif; margin: 0; }
+  h2 { font: 600 23px/1.3 Georgia, serif; margin: 0; }
+  h3 { font-size: 16px; margin: 0; }
+  #sync, .dim { color: var(--dim); font-size: 14px; }
+  #error { margin: 16px 0 0; padding: 12px 14px; border: 1px solid var(--lava); border-radius: 8px; }
+  .top { margin: 20px 0 24px; padding: 20px; background: var(--panel); border-radius: 12px; }
+  .count { font: 600 42px/1 Georgia, serif; font-variant-numeric: tabular-nums; }
+  .bar { position: relative; height: 12px; margin: 16px 0 34px; background: var(--line); border-radius: 6px; }
+  .fill { position: absolute; inset: 0 auto 0 0; border-radius: 6px; }
+  #carried { background: var(--carry); } #handed { background: var(--caught); }
+  .mark { position: absolute; top: 0; height: 12px; border-right: 2px solid var(--bg); }
+  .mark span { position: absolute; right: 0; top: 16px; transform: translateX(50%); white-space: nowrap; font-size: 13px; color: var(--dim); }
+  .mark:last-child span { transform: none; }
+  #next { margin: 0; }
+  .controls { display: flex; flex-wrap: wrap; gap: 10px 20px; align-items: center; margin-bottom: 18px; }
+  input[type=search] { flex: 1 1 220px; padding: 9px 12px; background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 8px; font: inherit; }
+  label { display: flex; gap: 8px; align-items: center; cursor: pointer; }
+  input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--caught); }
+  :focus-visible { outline: 2px solid var(--life); outline-offset: 2px; }
+  #areas { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 28px; }
+  #areas a { padding: 5px 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; color: var(--text); font-size: 14px; text-decoration: none; }
+  #areas a:hover { border-color: var(--dim); }
+  #areas b { color: var(--caught); }
+  .area { margin-bottom: 36px; scroll-margin-top: 16px; }
+  .area > .place { margin-bottom: 12px; padding-bottom: 6px; border-bottom: 1px solid var(--line); }
+  .pools { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 310px), 1fr)); gap: 16px; align-items: start; }
+  section { padding: 14px 16px 6px; background: var(--panel); border-radius: 12px; }
+  .place { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+  ul { list-style: none; margin: 6px 0 0; padding: 0; }
+  li { padding: 9px 0; border-top: 1px solid var(--line); }
+  .row { display: flex; justify-content: space-between; gap: 12px; }
+  .name { font-weight: 600; }
+  .tag { font-size: 13px; white-space: nowrap; color: var(--dim); }
+  .tag .handed { color: var(--caught); } .tag .carried { color: var(--carry); }
+  .tag .Lava { color: var(--lava); } .tag .Lifeblood { color: var(--life); }
+  .mark b { font-weight: 400; }
+  @media (max-width: 760px) { .mark b { display: none; } }
+  .where { margin: 6px 0 12px; }
+  .map img { display: block; width: 100%; height: auto; border-radius: 8px; }
+  .map + ul { margin-top: 10px; }
+  .tag > span + span { margin-left: 10px; }
+  .chance { color: var(--text); font-size: 16px; font-variant-numeric: tabular-nums; }
+  .extra { margin: 4px 0 10px; }
+  li.handed .name { color: var(--dim); font-weight: 400; }
+</style>
+</head>
+<body>
+<main>
+  <header><h1>Silksong fish tracker</h1><div id="sync" role="status">Reading your save…</div></header>
+  <div id="error" hidden></div>
+  <div class="top">
+    <div><span class="count" id="count">–</span> <span class="dim">of 60 handed in</span></div>
+    <div class="bar" id="bar"><div class="fill" id="carried"></div><div class="fill" id="handed"></div></div>
+    <p id="next"></p>
+  </div>
+  <div class="controls">
+    <input type="search" id="search" placeholder="Search fish or place" aria-label="Search fish or place">
+    <label><input type="checkbox" id="missing" checked> Only missing</label>
+    <label><input type="checkbox" id="catchable" checked> Only with lures I have</label>
+  </div>
+  <p id="nomaps" class="dim" hidden>There are no maps yet. Run “Make Maps.bat” once to draw them from your own game files.</p>
+  <nav id="areas" aria-label="Areas"></nav>
+  <div id="list"></div>
+  <p class="dim">Updates by itself after the game saves, for example when you rest at a bench. Pools and catch chances come from the game files (version 1.1.33502). Areas with the most missing fish come first. A chance is the fish’s share of everything that pool can give, junk included.</p>
+</main>
+<script>
+// internal name (after "Reelbug ") | in-game name | lure
+const FISH = `
+Spindle|Spindlefin|
+Sea Slug|Slig|
+Prawn Baby|Squibble|
+Flit|Flinnlin|
+Sea Crab|Sea Criggle|
+Urchin|Salt Urchin|
+Cucumber|Cuegong|
+Hermit Basic|Shell Hermit|
+Hermit Pod|Pod Hermit|
+Hermit Point|Cone Hermit|
+Red Crab|Red Grendis|
+Blue Prawn|Plasmified Squibble|Lifeblood
+Blue Tock|Watertokk|Lifeblood
+Deep Jelly|Plasmella|Lifeblood
+Seahorse|Sorsha|
+Worm|Lydra|
+Kelp Jelly|Laoma|
+Jelly|Sea Gel|
+Blue Jelly|Plasmified Gel|Lifeblood
+Deep Worm|Plasmamor|Lifeblood
+Grand Jelly|Grand Sea Gel|
+Deep Fly|Lady’s Veil|
+Moss|Mosspuggle|
+Dragonfly|Pendralin|
+Bone Worm Tiny|Chask|
+Bone Basic|Marrowmunda|Lava
+Bone Worm|Borne|Lava
+Rock|Chuttle|Lava
+Rock Glow|Gem Chuttle|Lava
+Tar Slug|Lavaslig|Lava
+Redwing|Whitewing|
+Sail|Salornia|
+Redleaf|Greyleaf|
+Greyrag|Raggle|
+Chunky|Squarb|
+Wispcroak|Ooglig|
+Pondskater|Pondpollo|
+Stick Insect|Splinterswim|
+Kite|Mandara|
+Servitor|Servitor Lis|
+Gold Spindle|Gildspindle|
+Angel|Engel|
+Cauldron Bug|Smelg|Lava
+Shardswimmer|Shardfin|Lava
+Coralnut|Crust Urchin|
+Iceshard|Okara-kara|
+Iceflake|Mneminite|
+Grand Iceflake|Mnemonodite|
+Scuttler|Scutter|
+Mucklip|Mucklip|
+Mosquito Larva|Squittle|
+Swamp Worm|Morg|
+Muckbaby|Scradlug|
+Goldsack|Golsac|
+Mosquito Spit Larva|Spit Squittle|
+Gourd|Gorrag|
+Bone Urchin|Skurklin|Lava
+White Flit|Fleur|
+Long Kite|Floonid|
+Cloverleaf|Greenleaf|
+`.trim().split("\n").map(line => {
+  const [id, name, lure] = line.split("|");
+  return { id: "Reelbug " + id, name, lure: lure || "Standard" };
+});
+// Fishing pools and each fish's share (%) of the pool's catch table, from the game files.
+const SPOTS = {
+  "peak-core": {"place": "Brightvein", "text": "At the very bottom of the Brightvein shaft, which isn’t drawn on the map. The entrance is marked. Getting back up needs Silk Soar. Nearest bench: to the right of the entrance, marked on the map.", "map": 1, "fish": {"Mnemonodite": 42, "Mneminite": 21, "Okara-kara": 21}},
+  "peak-high": {"place": "Mount Fay", "text": "Water halfway up, right side of the room. Nearest bench: to the right of the pool, marked on the map.", "map": 1, "fish": {"Mnemonodite": 10, "Mneminite": 39, "Okara-kara": 12}},
+  "peak-mid": {"place": "Mount Fay", "text": "Water on the right side of the room. Nearest bench: to the left of the pool, marked on the map.", "map": 1, "fish": {"Mneminite": 22, "Okara-kara": 35}},
+  "peak-low": {"place": "Mount Fay", "text": "Water at the bottom, left side of the room. From the bench in this area, go less than a screen left.", "map": 1, "fish": {"Mneminite": 9, "Okara-kara": 45}},
+  "lava-cauldron-core": {"place": "The Cauldron", "text": "Lava at the bottom, along most of the room. Nearest bench: above and to the left of the pool, marked on the map.", "map": 1, "fish": {"Shardfin": 29, "Smelg": 29}},
+  "lava-fields-right": {"place": "Far Fields", "text": "Lava at the bottom, right side of the room. Nearest bench: to the right of the pool, marked on the map.", "map": 1, "fish": {"Shardfin": 24, "Skurklin": 24, "Chuttle": 5}},
+  "lava-fields-mid": {"place": "Far Fields", "text": "Lava at the bottom, along most of the room. Nearest bench: above the pool, marked on the map.", "map": 1, "fish": {"Shardfin": 24, "Skurklin": 24, "Chuttle": 5}},
+  "lava-cauldron": {"place": "The Cauldron", "text": "Lava on the right side of the room. Nearest bench: above and to the left of the pool, marked on the map.", "map": 1, "fish": {"Shardfin": 13, "Smelg": 13}},
+  "moss-crawl": {"place": "Wormways", "text": "Water at the bottom of the room. Nearest bench: above and to the left of the pool, marked on the map.", "map": 1, "fish": {"Chask": 30, "Mosspuggle": 22, "Pendralin": 11}},
+  "lava-marrow-right": {"place": "The Marrow", "text": "Lava at the bottom, along most of the room. Nearest bench: above and to the left of the pool, marked on the map.", "map": 1, "fish": {"Chask": 22, "Chuttle": 8, "Marrowmunda": 11, "Borne": 22}},
+  "lava-marrow-left": {"place": "The Marrow", "text": "Lava at the bottom, along most of the room. Nearest bench: above the pool, marked on the map.", "map": 1, "fish": {"Chask": 14, "Chuttle": 4, "Marrowmunda": 29, "Borne": 18}},
+  "moss": {"place": "Moss Grotto", "text": "Water at the bottom, left side of the room. Nearest bench: above the pool, marked on the map.", "map": 1, "fish": {"Chask": 10, "Mosspuggle": 19, "Pendralin": 32}},
+  "moss-weave": {"place": "Weavenest Atla", "text": "Water on the right side of the room. Nearest bench: below and to the right of the pool, marked on the map.", "map": 1, "fish": {"Chask": 8, "Mosspuggle": 17, "Pendralin": 28, "Scutter": 14}},
+  "moss-weave-low": {"place": "Weavenest Atla", "text": "The pool in the bench room. Right next to the bench.", "map": 1, "fish": {"Pendralin": 36, "Servitor Lis": 45}},
+  "lava-fields-left": {"place": "Far Fields", "text": "Lava along most of the room. Nearest bench: above the pool, marked on the map.", "map": 1, "fish": {"Chask": 11, "Skurklin": 14, "Lavaslig": 6, "Chuttle": 14}},
+  "lava-dock-low": {"place": "Deep Docks", "text": "Lava at the bottom, along most of the room. Nearest bench: above and to the right of the pool, marked on the map.", "map": 1, "fish": {"Lavaslig": 29, "Chuttle": 14, "Gem Chuttle": 29}},
+  "lava-dock-mid": {"place": "Deep Docks", "text": "Lava at the bottom of the room. Nearest bench: above and to the right of the pool, marked on the map.", "map": 1, "fish": {"Lavaslig": 26, "Chuttle": 21, "Gem Chuttle": 13}},
+  "lava-dock-high": {"place": "Deep Docks", "text": "Lava in the middle of the room. Nearest bench: below and to the left of the pool, marked on the map.", "map": 1, "fish": {"Lavaslig": 20, "Chuttle": 12, "Marrowmunda": 8, "Borne": 8}},
+  "lava-marrow-weave": {"place": "Weavenest Atla", "text": "Lava on the right side of the room. Nearest bench: to the left of the pool, marked on the map.", "map": 1, "fish": {"Chask": 14, "Chuttle": 23, "Borne": 14, "Gem Chuttle": 5}},
+  "greymoor-low": {"place": "Greymoor", "text": "Water on the right side of the room. From the bench in this area, go about 2 screens right.", "map": 1, "fish": {"Raggle": 33, "Squarb": 3, "Scutter": 7, "Greyleaf": 27}},
+  "greymoor-high": {"place": "Greymoor", "text": "Water at the bottom, left side of the room. Nearest bench: above and to the right of the pool, marked on the map.", "map": 1, "fish": {"Raggle": 29, "Scutter": 9, "Greyleaf": 29}},
+  "greymoor-craw": {"place": "Craw Lake", "text": "Water at the bottom, along most of the room. Nearest bench: to the left of the pool, marked on the map.", "map": 1, "fish": {"Raggle": 21, "Squarb": 42, "Greyleaf": 21}},
+  "bay-left": {"place": "Pharloom Bay", "text": "Water at the bottom, left side of the room. From the bench in this area, go about 1 screen left.", "map": 1, "fish": {"Slig": 38, "Squibble": 38}},
+  "bay-town": {"place": "Pharloom Bay", "text": "Water at the bottom, along most of the room. Right next to the bench.", "map": 1, "fish": {"Slig": 32, "Squibble": 32, "Sea Criggle": 16}},
+  "bay-tavern": {"place": "The Salty Shell", "text": "Right next to the bench and dock.", "fish": {"Slig": 30, "Spindlefin": 15, "Salt Urchin": 30}},
+  "bay-fort-inside": {"place": "Scourer’s Fort", "text": "Inside the fort, in the first room after the dock area. The water runs along the floor.", "fish": {"Slig": 20, "Squibble": 40}},
+  "bay-fort": {"place": "Scourer’s Fort", "text": "Right next to the bench and dock.", "fish": {"Slig": 10, "Squibble": 34, "Flinnlin": 21}},
+  "bay-twins": {"place": "Twin Isles", "text": "Right next to the bench and dock.", "fish": {"Slig": 22, "Squibble": 22, "Spindlefin": 28}},
+  "bay-pillars": {"place": "The Pillars", "text": "Right next to the bench and dock.", "fish": {"Spindlefin": 25, "Cuegong": 25, "Red Grendis": 25}},
+  "swamp-sinners-low": {"place": "Sinner’s Road", "text": "Water along most of the room. Nearest bench: below and to the right of the pool, marked on the map.", "map": 1, "fish": {"Mucklip": 30, "Morg": 18, "Scutter": 6}},
+  "swamp-sinners-mid": {"place": "Sinner’s Road", "text": "Water halfway up, right side of the room. From the bench in this area, go less than a screen left.", "map": 1, "fish": {"Mucklip": 29, "Morg": 36, "Scutter": 4}},
+  "swamp-sinners-high": {"place": "Sinner’s Road", "text": "Water on the left side of the room. Nearest bench: below and to the right of the pool, marked on the map.", "map": 1, "fish": {"Mucklip": 24, "Morg": 29, "Scutter": 3}},
+  "swamp-bilewater-pens-outer": {"place": "Bilewater", "text": "Water at the bottom, right side of the room. From the bench in this area, go about 1 screen right.", "map": 1, "fish": {"Morg": 22, "Squittle": 13, "Scradlug": 26}},
+  "greymoor-wisp": {"place": "Wisp Thicket", "text": "Water at the bottom, middle of the room. Nearest bench: to the right of the pool, marked on the map.", "map": 1, "fish": {"Scutter": 35, "Greyleaf": 9, "Ooglig": 43}},
+  "slab": {"place": "The Slab", "text": "Water at the bottom of the room. Nearest bench: above and to the left of the pool, marked on the map.", "map": 1, "fish": {"Scutter": 20, "Crust Urchin": 40}},
+  "memorium-shellwood": {"place": "Memorium", "text": "Water on the left side of the room. Nearest bench: below the pool, marked on the map.", "map": 1, "fish": {"Scutter": 17, "Splinterswim": 22, "Pondpollo": 35}},
+  "bay-clam": {"place": "Clambite Cove", "text": "Right next to the bench and dock.", "fish": {"Sea Criggle": 32, "Red Grendis": 16, "Salt Urchin": 32}},
+  "citadel-towers-high": {"place": "High Halls", "text": "Water halfway up, right side of the room. Nearest bench: below and to the right of the pool, marked on the map.", "map": 1, "fish": {"Gildspindle": 30, "Engel": 24}},
+  "citadel-towers-low": {"place": "High Halls", "text": "Water at the bottom, left side of the room. Nearest bench: below and to the left of the pool, marked on the map.", "map": 1, "fish": {"Gildspindle": 29, "Engel": 9}},
+  "swamp-aqueduct-high": {"place": "Putrified Ducts", "text": "Water at the bottom, left side of the room. Nearest bench: to the right of the pool, marked on the map.", "map": 1, "fish": {"Morg": 12, "Spit Squittle": 38, "Gorrag": 23, "Golsac": 4}},
+  "swamp-aqueduct-low": {"place": "Putrified Ducts", "text": "Water at the bottom, left side of the room. Nearest bench: to the right of the pool, marked on the map.", "map": 1, "fish": {"Morg": 13, "Spit Squittle": 33, "Gorrag": 21, "Golsac": 8}},
+  "swamp-bilewater-high": {"place": "Bilewater", "text": "Water at the bottom, along most of the room. Right next to the bench.", "map": 1, "fish": {"Morg": 18, "Golsac": 14, "Squittle": 36}},
+  "swamp-bilewater-low": {"place": "Bilewater", "text": "Water at the bottom, along most of the room. Nearest bench: above and to the right of the pool, marked on the map.", "map": 1, "fish": {"Mucklip": 11, "Morg": 18, "Golsac": 2, "Squittle": 36}},
+  "swamp-bilewater-weavehome": {"place": "Weavenest Murglin", "text": "Water halfway up, middle of the room. Nearest bench: above the pool, marked on the map.", "map": 1, "fish": {"Morg": 17, "Squittle": 28, "Servitor Lis": 34}},
+  "shellwood-under": {"place": "Shellwood", "text": "Water on the left side of the room. Nearest bench: below and to the left of the pool, marked on the map.", "map": 1, "fish": {"Scutter": 17, "Splinterswim": 34, "Pondpollo": 34}},
+  "shellwood-high": {"place": "Shellwood", "text": "Water on the left side of the room. Nearest bench: to the left of the pool, marked on the map.", "map": 1, "fish": {"Scutter": 9, "Splinterswim": 29, "Mandara": 29}},
+  "shellwood-low": {"place": "Shellwood", "text": "Water on the left side of the room. Nearest bench: below and to the left of the pool, marked on the map.", "map": 1, "fish": {"Scutter": 7, "Splinterswim": 7, "Pondpollo": 37, "Mandara": 19}},
+  "bay-kelp-entrance": {"place": "Drowned Depths", "text": "Water halfway up, left side of the room. Nearest bench: below and to the right of the pool, marked on the map.", "map": 1, "fish": {"Slig": 22, "Sorsha": 22, "Lydra": 22, "Laoma": 4, "Plasmified Gel": 11, "Plasmamor": 7}},
+  "bay-kelp-upper": {"place": "Drowned Depths", "text": "Water halfway up, left side of the room. Nearest bench: below and to the left of the pool, marked on the map.", "map": 1, "fish": {"Sorsha": 21, "Lydra": 21, "Laoma": 8, "Plasmified Gel": 10, "Plasmamor": 6, "Sea Gel": 21}},
+  "bay-kelp-west": {"place": "Drowned Depths", "text": "Water at the bottom, middle of the room. Nearest bench: to the right of the pool, marked on the map.", "map": 1, "fish": {"Sorsha": 20, "Lydra": 10, "Laoma": 20, "Plasmified Gel": 20, "Plasmamor": 10, "Sea Gel": 10}},
+  "bay-kelp-lower": {"place": "Drowned Depths", "text": "Water halfway up, right side of the room. From the bench in this area, go less than a screen right.", "map": 1, "fish": {"Sorsha": 19, "Lydra": 19, "Laoma": 8, "Plasmified Gel": 19, "Plasmamor": 15, "Sea Gel": 9}},
+  "bay-kelp-east": {"place": "Drowned Depths", "text": "Water halfway up, left side of the room. From the bench in this area, go less than a screen left and up.", "map": 1, "fish": {"Sorsha": 17, "Lydra": 17, "Laoma": 17, "Plasmified Gel": 17, "Plasmamor": 8, "Sea Gel": 14}},
+  "bay-kelp-deep": {"place": "Drowned Depths", "text": "The only water in the deepest cave. From the marked bench, drop to the bottom left exit, fall to the floor of the next shaft, take its bottom left exit and drop down again. The pool is at the far left.", "map": 1, "fish": {"Plasmamor": 14, "Lady’s Veil": 36, "Grand Sea Gel": 23}},
+  "bay-reef-left": {"place": "Sharpshoal Reef", "text": "Right next to the bench and dock.", "fish": {"Shell Hermit": 53, "Cone Hermit": 21, "Pod Hermit": 16}},
+  "bay-reef-mid": {"place": "Sharpshoal Reef", "text": "From the bench in this area, go about 1 screen right.", "fish": {"Shell Hermit": 30, "Cone Hermit": 30, "Pod Hermit": 19}},
+  "bay-reef-right": {"place": "Sharpshoal Reef", "text": "From the bench in this area, go about 16 screens right.", "fish": {"Shell Hermit": 19, "Cone Hermit": 48, "Pod Hermit": 24}},
+  "bay-mansion": {"place": "Saltbreak Manor", "text": "Right next to the bench and dock.", "fish": {"Squibble": 28, "Cuegong": 28, "Plasmified Squibble": 4, "Flinnlin": 28}},
+  "bay-treasure-island": {"place": "Hatchery Rock", "text": "Right next to the bench and dock.", "fish": {"Red Grendis": 29, "Plasmified Squibble": 29, "Flinnlin": 6}},
+  "bay-mansion-basement": {"place": "Saltbreak Manor", "text": "In the manor’s basement. This part may be locked until later.", "fish": {"Plasmified Squibble": 50}},
+  "bay-blue-island-left": {"place": "Storm Cursed Gamorga", "text": "Right next to the bench and dock.", "fish": {"Plasmified Squibble": 33, "Watertokk": 20, "Plasmella": 13}},
+  "white-lake": {"place": "Putrified Ducts", "text": "Water at the bottom, right side of the room. Nearest bench: to the left of the pool, marked on the map.", "map": 1, "fish": {"Fleur": 45, "Whitewing": 23, "Floonid": 23}},
+  "white-lake-descent": {"place": "Putrified Ducts", "text": "In the tall shaft between the Putrified Ducts and Pharloom Bay. From Fleatopia, follow Pale Lake to the far right exit; this is the first pool below it. Nearest bench: to the left of the pool, marked on the map.", "map": 1, "fish": {"Fleur": 20, "Whitewing": 40, "Floonid": 32}},
+  "shakra-master-cave-outer": {"place": "Bilewater", "text": "Water in the middle of the room. Nearest bench: below and to the left of the pool, marked on the map.", "map": 1, "fish": {"Whitewing": 35, "Floonid": 35}},
+  "sprintmaster-cave": {"place": "Far Fields", "text": "Swift’s race cave, which isn’t drawn on the map. The entrance is marked. From the bench in this area, go about 1 screen right.", "map": 1, "fish": {"Whitewing": 28, "Salornia": 56}},
+  "shakra-master-cave": {"place": "Bilewater", "text": "Water on the right side of the room. Nearest bench: below and to the left of the pool, marked on the map.", "map": 1, "fish": {"Whitewing": 11, "Floonid": 28}},
+  "swamp-bilewater-pens": {"place": "Bilewater", "text": "Water halfway up, right side of the room. Nearest bench: above the pool, marked on the map.", "map": 1, "fish": {"Scradlug": 62}},
+  "bay-blue-island": {"place": "Storm Cursed Gamorga", "text": "From the bench in this area, go about 6 screens right.", "fish": {"Plasmified Squibble": 18, "Watertokk": 36, "Plasmella": 11}},
+  "bay-blue-island-right": {"place": "Storm Cursed Gamorga", "text": "From the bench in this area, go about 2 screens right.", "fish": {"Plasmified Squibble": 28, "Watertokk": 14, "Plasmella": 24}},
+  "memorium-verdania": {"place": "Memorium, Verdania section", "text": "Water at the top, right side of the room. Nearest bench: below and to the right of the pool, marked on the map.", "map": 1, "fish": {"Pendralin": 24, "Greenleaf": 48}},
+  "swamp-bilewater-weavehome-salt": {"place": "Weavenest Murglin", "text": "Water halfway up, right side of the room. Nearest bench: above and to the left of the pool, marked on the map.", "map": 1, "fish": {"Slig": 23, "Squibble": 23, "Servitor Lis": 36}}
+};
+// Up to three pools per fish, best first.
+const BEST = {
+  "Mnemonodite": ["peak-core"],
+  "Mneminite": ["peak-high", "peak-mid", "peak-core"],
+  "Okara-kara": ["peak-low", "peak-mid", "peak-core"],
+  "Shardfin": ["lava-cauldron-core", "lava-fields-right", "lava-fields-mid"],
+  "Smelg": ["lava-cauldron-core", "lava-cauldron"],
+  "Chask": ["moss-crawl", "lava-marrow-right", "lava-marrow-left"],
+  "Mosspuggle": ["moss-crawl", "moss", "moss-weave"],
+  "Pendralin": ["moss-weave-low", "moss", "moss-weave"],
+  "Skurklin": ["lava-fields-right", "lava-fields-mid", "lava-fields-left"],
+  "Lavaslig": ["lava-dock-low", "lava-dock-mid", "lava-dock-high"],
+  "Chuttle": ["lava-marrow-weave", "lava-dock-mid", "lava-dock-low"],
+  "Raggle": ["greymoor-low", "greymoor-high", "greymoor-craw"],
+  "Squarb": ["greymoor-craw"],
+  "Slig": ["bay-left", "bay-town", "bay-tavern"],
+  "Squibble": ["bay-fort-inside", "bay-left", "bay-fort"],
+  "Spindlefin": ["bay-twins", "bay-pillars", "bay-tavern"],
+  "Mucklip": ["swamp-sinners-low", "swamp-sinners-mid", "swamp-sinners-high"],
+  "Morg": ["swamp-sinners-mid", "swamp-sinners-high", "swamp-bilewater-pens-outer"],
+  "Scutter": ["greymoor-wisp", "slab", "memorium-shellwood"],
+  "Sea Criggle": ["bay-clam", "bay-town"],
+  "Gildspindle": ["citadel-towers-high", "citadel-towers-low"],
+  "Engel": ["citadel-towers-high"],
+  "Marrowmunda": ["lava-marrow-left"],
+  "Borne": ["lava-marrow-right", "lava-marrow-left", "lava-marrow-weave"],
+  "Gem Chuttle": ["lava-dock-low", "lava-dock-mid"],
+  "Spit Squittle": ["swamp-aqueduct-high", "swamp-aqueduct-low"],
+  "Gorrag": ["swamp-aqueduct-high", "swamp-aqueduct-low"],
+  "Golsac": ["swamp-bilewater-high", "swamp-aqueduct-low"],
+  "Squittle": ["swamp-bilewater-low", "swamp-bilewater-high", "swamp-bilewater-weavehome"],
+  "Splinterswim": ["shellwood-under", "shellwood-high", "memorium-shellwood"],
+  "Pondpollo": ["shellwood-low", "memorium-shellwood", "shellwood-under"],
+  "Mandara": ["shellwood-high", "shellwood-low"],
+  "Greyleaf": ["greymoor-high", "greymoor-low", "greymoor-craw"],
+  "Sorsha": ["bay-kelp-entrance", "bay-kelp-upper", "bay-kelp-west"],
+  "Lydra": ["bay-kelp-entrance", "bay-kelp-upper", "bay-kelp-lower"],
+  "Laoma": ["bay-kelp-west", "bay-kelp-east", "bay-kelp-upper"],
+  "Plasmified Gel": ["bay-kelp-west", "bay-kelp-lower", "bay-kelp-east"],
+  "Plasmamor": ["bay-kelp-lower", "bay-kelp-deep", "bay-kelp-west"],
+  "Shell Hermit": ["bay-reef-left", "bay-reef-mid"],
+  "Cone Hermit": ["bay-reef-right", "bay-reef-mid", "bay-reef-left"],
+  "Pod Hermit": ["bay-reef-right", "bay-reef-mid", "bay-reef-left"],
+  "Cuegong": ["bay-mansion", "bay-pillars"],
+  "Red Grendis": ["bay-treasure-island", "bay-pillars", "bay-clam"],
+  "Plasmified Squibble": ["bay-mansion-basement", "bay-blue-island-left", "bay-treasure-island"],
+  "Flinnlin": ["bay-mansion", "bay-fort"],
+  "Fleur": ["white-lake", "white-lake-descent"],
+  "Whitewing": ["white-lake-descent", "shakra-master-cave-outer", "sprintmaster-cave"],
+  "Floonid": ["shakra-master-cave-outer", "white-lake-descent", "shakra-master-cave"],
+  "Ooglig": ["greymoor-wisp"],
+  "Scradlug": ["swamp-bilewater-pens", "swamp-bilewater-pens-outer"],
+  "Watertokk": ["bay-blue-island", "bay-blue-island-left"],
+  "Plasmella": ["bay-blue-island-right", "bay-blue-island-left", "bay-blue-island"],
+  "Greenleaf": ["memorium-verdania"],
+  "Sea Gel": ["bay-kelp-upper", "bay-kelp-east", "bay-kelp-west"],
+  "Lady’s Veil": ["bay-kelp-deep"],
+  "Grand Sea Gel": ["bay-kelp-deep"],
+  "Servitor Lis": ["moss-weave-low", "swamp-bilewater-weavehome-salt", "swamp-bilewater-weavehome"],
+  "Salornia": ["sprintmaster-cave"],
+  "Salt Urchin": ["bay-clam", "bay-tavern"],
+  "Crust Urchin": ["slab"]
+};
+// Smaller places are listed under the area they belong to.
+const AREA = { "Craw Lake": "Greymoor", "Brightvein": "Mount Fay", "The Cauldron": "Underworks", "Memorium, Verdania section": "Memorium", "Weavenest Murglin": "Bilewater" };
+for (const place of ["Pharloom Bay", "Twin Isles", "Clambite Cove", "Saltbreak Manor", "Sharpshoal Reef", "Hatchery Rock", "The Pillars", "The Salty Shell", "Storm Cursed Gamorga", "Scourer’s Fort"]) AREA[place] = "Pharloom Bay and islands";
+const areaOf = id => AREA[SPOTS[id].place] ?? SPOTS[id].place;
+const GOALS = [[12, "Reeler’s Rite"], [22, "Lava Lure"], [36, "Bedchamber Key"], [60, "Reeler’s Memento"]];
+
+const $ = id => document.getElementById(id);
+const KEY = new TextEncoder().encode("UKu52ePUBwetZ9wNX88o54dnfKRu0T1l");
+let state = null, lastModified = null, hasMaps = true;
+
+// The save is a .NET-serialised string: base64 of AES-256-ECB encrypted JSON.
+async function decodeSave(bytes) {
+  let pos = 22, length = 0, shift = 0, byte;
+  do { byte = bytes[pos++]; length |= (byte & 127) << shift; shift += 7; } while (byte & 128);
+  const text = new TextDecoder("latin1").decode(bytes.subarray(pos, pos + length));
+  const data = Uint8Array.from(atob(text), c => c.charCodeAt(0));
+  if (!data.length || data.length % 16) throw new Error("incomplete save file");
+  // Browsers only offer CBC. Add a valid padding block, decrypt, then undo CBC's chaining to get ECB.
+  const key = await crypto.subtle.importKey("raw", KEY, "AES-CBC", false, ["encrypt", "decrypt"]);
+  const pad = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-CBC", iv: data.slice(-16) }, key, new Uint8Array(0)));
+  const joined = new Uint8Array(data.length + 16);
+  joined.set(data); joined.set(pad, data.length);
+  const out = new Uint8Array(await crypto.subtle.decrypt({ name: "AES-CBC", iv: new Uint8Array(16) }, key, joined));
+  for (let i = 16; i < out.length; i++) out[i] ^= data[i - 16];
+  return JSON.parse(new TextDecoder().decode(out.subarray(0, out.length - out[out.length - 1]))).playerData;
+}
+
+function readState(player) {
+  const handed = new Set((player.ReelbugsDeposited?.savedData ?? []).filter(x => x.Data.IsDeposited).map(x => x.Name));
+  const carried = new Set((player.Collectables?.savedData ?? [])
+    .filter(x => x.Name.startsWith("Reelbug ") && x.Data.Amount > 0 && !handed.has(x.Name)).map(x => x.Name));
+  return { handed, carried, lures: { Standard: true, Lava: !!player.hasLavaLure, Lifeblood: !!player.HasLocketLure } };
+}
+
+const el = (tag, cls, text) => Object.assign(document.createElement(tag), { className: cls || "", textContent: text ?? "" });
+
+function render() {
+  if (!state) return;
+  const { handed, carried, lures } = state;
+  $("count").textContent = handed.size;
+  $("handed").style.width = handed.size / 60 * 100 + "%";
+  $("carried").style.width = (handed.size + carried.size) / 60 * 100 + "%";
+  const goal = GOALS.find(([n]) => n > handed.size), left = goal && goal[0] - handed.size - carried.size;
+  $("next").textContent = !goal ? "All 60 handed in. Nicely done."
+    : (carried.size ? `You’re carrying ${carried.size} new species to hand in. ` : "")
+      + (left > 0 ? `${left} more to catch for the ${goal[1]}.` : `That’s enough for the ${goal[1]}: visit Saltservant Scratch.`);
+
+  const query = $("search").value.trim().toLowerCase(), cards = new Map();
+  const status = f => handed.has(f.id) ? "handed" : carried.has(f.id) ? "carried" : "missing";
+  const wanted = f => !($("missing").checked && status(f) !== "missing") && !($("catchable").checked && status(f) === "missing" && !lures[f.lure]);
+  for (const f of FISH) {
+    const spot = BEST[f.name][0];
+    if (!wanted(f) || query && !`${f.name} ${BEST[f.name].map(id => SPOTS[id].place + " " + areaOf(id)).join(" ")}`.toLowerCase().includes(query)) continue;
+    if (!cards.has(spot)) cards.set(spot, []);
+    cards.get(spot).push(f);
+  }
+  const missing = list => list.filter(f => status(f) === "missing").length;
+  // Chance that one catch in this pool is a species you still need.
+  const fresh = id => FISH.reduce((sum, f) => sum + (status(f) === "missing" && lures[f.lure] ? SPOTS[id].fish[f.name] ?? 0 : 0), 0);
+  const areas = new Map();
+  for (const id of cards.keys()) areas.set(areaOf(id), [...(areas.get(areaOf(id)) ?? []), id]);
+  const toCatch = ids => ids.reduce((sum, id) => sum + missing(cards.get(id)), 0);
+  const sorted = [...areas].sort((a, b) => toCatch(b[1]) - toCatch(a[1]) || a[0].localeCompare(b[0]));
+  const drawPool = (id, index, ids) => {
+    const list = cards.get(id);
+    const spot = SPOTS[id], section = el("section"), head = el("div", "place"), ul = el("ul");
+    head.append(el("h3", "", spot.place !== areaOf(id) ? spot.place : ids.length > 1 ? `Pool ${index + 1}` : "Pool"), el("span", "dim", fresh(id) ? `${Math.min(fresh(id), 100)}% new fish` : missing(list) ? "Needs another lure" : "Done"));
+    section.append(head, el("p", "where", spot.text));
+    if (spot.map && hasMaps) {
+      const link = Object.assign(el("a", "map"), { href: `/maps/${id}.webp`, target: "_blank" });
+      link.append(Object.assign(el("img"), { src: link.href, alt: `Map of ${spot.place} with the pool and nearest bench marked`, loading: "lazy", width: 800, height: 460 }));
+      section.append(link);
+    }
+    for (const f of list.sort((a, b) => spot.fish[b.name] - spot.fish[a.name])) {
+      const now = status(f), li = el("li", now), row = el("div", "row"), tags = el("span", "tag");
+      if (now !== "missing") tags.append(el("span", now, now === "handed" ? "Handed in" : "Carrying"));
+      else if (f.lure !== "Standard") tags.append(el("span", f.lure, f.lure + " Lure"));
+      tags.append(el("span", "chance", `${spot.fish[f.name]}%`));
+      row.append(el("span", "name", f.name), tags);
+      li.append(row);
+      const others = BEST[f.name].slice(1).map(o => `${SPOTS[o].place === spot.place ? "another pool here" : SPOTS[o].place} ${SPOTS[o].fish[f.name]}%${o.startsWith("lava") && f.lure === "Standard" ? " (Lava Lure)" : ""}`);
+      if (others.length) li.append(el("div", "dim", "Or: " + others.join(", ")));
+      ul.append(li);
+    }
+    section.append(ul);
+    const extra = FISH.filter(f => wanted(f) && status(f) === "missing" && !list.includes(f) && spot.fish[f.name]);
+    if (extra.length) section.append(el("p", "dim extra", "Also possible here: " + extra.sort((a, b) => spot.fish[b.name] - spot.fish[a.name]).map(f => `${f.name} ${spot.fish[f.name]}%`).join(", ")));
+    return section;
+  };
+  const slug = area => "area-" + area.toLowerCase().replace(/[^a-z]+/g, "-");
+  $("areas").replaceChildren(...sorted.map(([area, ids]) => {
+    const link = Object.assign(el("a", "", area + " "), { href: "#" + slug(area) });
+    link.append(el("b", "", toCatch(ids) || "✓"));
+    return link;
+  }));
+  $("list").replaceChildren(...(sorted.length ? sorted.map(([area, ids]) => {
+    const block = Object.assign(el("div", "area"), { id: slug(area) }), head = el("div", "place"), pools = el("div", "pools");
+    head.append(el("h2", "", area), el("span", "dim", toCatch(ids) ? `${toCatch(ids)} to catch` : "Done"));
+    pools.append(...ids.sort((a, b) => fresh(b) - fresh(a)).map(drawPool));
+    block.append(head, pools);
+    return block;
+  }) : [el("p", "dim", "No fish match these filters.")]));
+}
+
+async function check() {
+  try {
+    const reply = await fetch("/status");
+    if (!reply.ok) throw new Error(await reply.text());
+    const { slot, modified, maps } = await reply.json();
+    const mapsChanged = maps !== hasMaps;
+    hasMaps = maps;
+    $("nomaps").hidden = maps;
+    if (modified !== lastModified) {
+      const save = await fetch("/save");
+      if (!save.ok) throw new Error(await save.text());
+      state = readState(await decodeSave(new Uint8Array(await save.arrayBuffer())));
+      lastModified = modified;
+      render();
+    } else if (mapsChanged) render();
+    $("sync").textContent = `Slot ${slot}, saved ${new Date(modified).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })}`;
+    $("error").hidden = true;
+  } catch (error) {
+    $("error").textContent = error instanceof TypeError && /fetch/i.test(error.message)
+      ? "The tracker isn’t running. Start it again with “Start Fish Tracker.bat”."
+      : `Couldn’t read the save, trying again: ${error.message}`;
+    $("error").hidden = false;
+  }
+  setTimeout(check, 3000);
+}
+
+for (const [n, label] of GOALS) {
+  const mark = el("div", "mark"); mark.style.width = n / 60 * 100 + "%"; const text = el("span", "", n); text.append(el("b", "", ` ${label}`)); mark.append(text); $("bar").append(mark);
+}
+for (const id of ["search", "missing", "catchable"]) $(id).addEventListener("input", render);
+check();
+</script>
+</body>
+</html>
