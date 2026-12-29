@@ -38,7 +38,7 @@ Your save stays on your PC. The app only reads it and never writes to the save o
 ## Good to know
 
 - **Catch chances** are for your first cast in a pool, junk included. After every cast the game raises the odds of everything you didn't get by 40% and resets what you did get, so repeats become less likely. Chances for Lifeblood fish assume you use the Lifeblood Lure; all others assume you don't.
-- **The bench on each map** is close in a straight line, usually in the same area. A locked door or shortcut can make another one quicker.
+- **The bench on each map** is close in a straight line, usually in the same area. A locked door or shortcut can make another one quicker. Benches in Shakra's camp and the travelling flea caravan are left out, because they disappear as the story goes on.
 - **Island pools** have no map, because the water surrounds the whole island. Those cards tell you how far to go from the bench.
 - **Game version:** the data comes from version 1.1.33502. A later update can change it.
 
